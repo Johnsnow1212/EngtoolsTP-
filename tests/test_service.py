@@ -1,7 +1,11 @@
 import pytest
 import requests
 from campuspay.service import PaymentService
-from campuspay.exceptions import MissingApiKeyError, NotificationFailedError
+from campuspay.exceptions import (
+    InsufficientFundsError,
+    MissingApiKeyError,
+    NotificationFailedError,
+)
 
 
 def test_notification_missing_api_key_raises(monkeypatch, empty_repo):
@@ -56,3 +60,24 @@ def test_pay_with_discount_success(monkeypatch, funded_repo):
     charged = service.pay_with_discount("alice", 1000, "Campus Cafeteria")
     assert charged == 800
     assert funded_repo.get_wallet("alice").balance_cents == 4200
+
+
+def test_notification_http_error_status_raises(monkeypatch, empty_repo):
+    monkeypatch.setenv("CAMPUSPAY_API_KEY", "test_secret_123")
+
+    class ErrorResponse:
+        status_code = 500
+
+    monkeypatch.setattr(requests, "post", lambda *args, **kwargs: ErrorResponse())
+    service = PaymentService(empty_repo)
+
+    with pytest.raises(NotificationFailedError, match="HTTP error: 500"):
+        service.send_payment_notification("alice", 500, "Book")
+
+
+def test_pay_with_discount_insufficient_funds_raises(monkeypatch, funded_repo):
+    monkeypatch.setenv("CAMPUSPAY_API_KEY", "test_secret_123")
+    service = PaymentService(funded_repo)
+
+    with pytest.raises(InsufficientFundsError):
+        service.pay_with_discount("bob", 5000, "Expensive Textbook")

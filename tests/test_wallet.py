@@ -32,3 +32,13 @@ def test_calculate_discount_valid(amount_cents, profile, expected_discount):
 def test_calculate_discount_invalid_profile_raises():
     with pytest.raises(InvalidProfileError):
         calculate_discount(1000, "vip")
+
+
+def test_wallet_invalid_profile_raises():
+    with pytest.raises(InvalidProfileError):
+        Wallet(student_id="dave", balance_cents=100, profile="invalid")
+
+
+def test_calculate_discount_negative_amount_raises():
+    with pytest.raises(ValueError):
+        calculate_discount(-50, "standard")

@@ -39,3 +39,11 @@ def test_transfer_unknown_account_raises(funded_repo):
         funded_repo.transfer("unknown", "bob", 100)
     with pytest.raises(AccountNotFoundError):
         funded_repo.transfer("alice", "unknown", 100)
+
+
+def test_repository_count_and_invalid_transfers(funded_repo):
+    assert funded_repo.count() == 2
+    with pytest.raises(ValueError):
+        funded_repo.transfer("alice", "bob", 0)
+    with pytest.raises(ValueError):
+        funded_repo.transfer("alice", "alice", 100)
